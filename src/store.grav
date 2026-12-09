@@ -2,7 +2,7 @@
 // (any model) identified by a key such as "app.User#42"; in the app's
 // database as Orbit models (and their migration), or in memory.
 import "std"
-import "grav-orbit"
+import { Blueprint, DB, Migration, Model, Query, Schema, TableMap } from "grav-orbit"
 use orbit.*
 
 namespace apogee {

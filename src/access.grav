@@ -13,9 +13,9 @@
 // are worked out once and kept for `cacheSeconds`; any change made here drops
 // what was kept, so a check costs a map lookup, not queries.
 import "std"
-import "apogee-http"
-import "apogee-routing"
-import "apogee-auth"
+import { HttpException, Middleware, Request, Response } from "apogee-http"
+import { Router } from "apogee-routing"
+import { Authenticatable, Gate } from "apogee-auth"
 import "store.grav"
 
 namespace apogee {

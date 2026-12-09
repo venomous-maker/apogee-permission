@@ -3,11 +3,11 @@
 // answering permissions, the role: and permission: middleware, and the
 // permission:create-role and permission:show commands.
 import "std"
-import "apogee-config"
-import "apogee-package"
-import "apogee-routing"
-import "apogee-console"
-import "apogee-auth"
+import { Config, Env } from "apogee-config"
+import { ApogeePackage, PackageContext } from "apogee-package"
+import { Router } from "apogee-routing"
+import { ConsoleCommand } from "apogee-console"
+import { Gate } from "apogee-auth"
 import "store.grav"
 import "access.grav"
 

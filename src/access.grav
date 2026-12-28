@@ -46,6 +46,16 @@ namespace apogee {
             Access.changed();
             return self;
         }
+        fn grant(...permissions: string) -> RoleRef {
+            for (p in permissions) { Access.store.createPermission(p); Access.store.grant(self.name, p); }
+            Access.changed();
+            return self;
+        }
+        fn revoke(...permissions: string) -> RoleRef {
+            for (p in permissions) { Access.store.revoke(self.name, p); }
+            Access.changed();
+            return self;
+        }
         fn revoke(permissions: Array<string>) -> RoleRef {
             for (p in permissions) { Access.store.revoke(self.name, p); }
             Access.changed();
@@ -104,6 +114,13 @@ namespace apogee {
             for (r in roles) { Access.store.createRole(r); Access.store.assign(k, r); }
             Access.changed();
         }
+        // syncRoles(user, "editor", "moderator")
+        static fn syncRoles(user: any, role: string, ...more: string) {
+            let all = new Array<string>();
+            all.push(role);
+            for (r in more) { all.push(r); }
+            Access.syncRoles(user, all);
+        }
         static fn givePermission(user: any, permission: string) { Access.store.createPermission(permission); Access.store.give(Access.key(user), permission); Access.changed(); }
         static fn revokePermission(user: any, permission: string) { Access.store.take(Access.key(user), permission); Access.changed(); }
 
@@ -135,15 +152,53 @@ namespace apogee {
             for (x in roles) { if (!r.roles.contains(x)) { return false; } }
             return true;
         }
+        static fn hasAnyRole(user: any, ...roles: string) -> bool {
+            if (user == null) { return false; }
+            let r = Access.resolve(user);
+            for (x in roles) { if (r.roles.contains(x)) { return true; } }
+            return false;
+        }
+        static fn hasAllRoles(user: any, ...roles: string) -> bool {
+            if (user == null) { return false; }
+            let r = Access.resolve(user);
+            for (x in roles) { if (!r.roles.contains(x)) { return false; } }
+            return true;
+        }
         // Whether the user has the permission (directly, through a role or a
         // wildcard, or by having the super role).
         static fn can(user: any, permission: string) -> bool {
             if (user == null) { return false; }
-            let r = Access.resolve(user);
+            return Access.allowed(Access.resolve(user), permission);
+        }
+        private static fn allowed(r: ResolvedAccess, permission: string) -> bool {
             return (Access.superRole != "" && r.roles.contains(Access.superRole)) || r.has(permission);
         }
-        static fn canAny(user: any, permissions: Array<string>) -> bool { for (p in permissions) { if (Access.can(user, p)) { return true; } } return false; }
-        static fn canAll(user: any, permissions: Array<string>) -> bool { for (p in permissions) { if (!Access.can(user, p)) { return false; } } return true; }
+        // Any one (every one) of the permissions; the user is looked up once.
+        static fn canAny(user: any, permissions: Array<string>) -> bool {
+            if (user == null || permissions.isEmpty()) { return false; }
+            let r = Access.resolve(user);
+            for (p in permissions) { if (Access.allowed(r, p)) { return true; } }
+            return false;
+        }
+        static fn canAny(user: any, ...permissions: string) -> bool {
+            if (user == null) { return false; }
+            let r = Access.resolve(user);
+            for (p in permissions) { if (Access.allowed(r, p)) { return true; } }
+            return false;
+        }
+        static fn canAll(user: any, permissions: Array<string>) -> bool {
+            if (permissions.isEmpty()) { return true; }
+            if (user == null) { return false; }
+            let r = Access.resolve(user);
+            for (p in permissions) { if (!Access.allowed(r, p)) { return false; } }
+            return true;
+        }
+        static fn canAll(user: any, ...permissions: string) -> bool {
+            if (user == null) { return false; }
+            let r = Access.resolve(user);
+            for (p in permissions) { if (!Access.allowed(r, p)) { return false; } }
+            return true;
+        }
         // The users (their keys) with a role.
         static fn usersWithRole(role: string) -> Array<string> { return Access.store.modelsWithRole(role); }
 

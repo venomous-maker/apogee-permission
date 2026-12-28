@@ -58,6 +58,25 @@ fn exercise(store: AccessStore) {
 
 test "the memory store" { exercise(new MemoryAccessStore()) }
 
+test "roles and permissions one by one, without a list" {
+    Access.use(new MemoryAccessStore())
+    let ada = new Member(1)
+    Access.role("editor").grant("posts.edit", "posts.publish")
+    Access.syncRoles(ada, "editor", "writer")
+    assertEq(Str.join(Access.rolesOf(ada), ","), "editor,writer")
+    assert(Access.hasAnyRole(ada, "admin", "writer") && !Access.hasAnyRole(ada, "admin", "owner"))
+    assert(Access.hasAllRoles(ada, "editor", "writer") && !Access.hasAllRoles(ada, "editor", "owner"))
+    assert(Access.canAny(ada, "nope", "posts.edit") && !Access.canAny(ada, "nope", "never"))
+    assert(Access.canAll(ada, "posts.edit", "posts.publish") && !Access.canAll(ada, "posts.edit", "nope"))
+    assert(Access.canAny(ada, ["nope", "posts.edit"]) && !Access.canAll(ada, ["posts.edit", "nope"]))
+    assert(!Access.canAny(null, "posts.edit") && !Access.canAll(null, "posts.edit") && !Access.hasAnyRole(null, "editor"))
+    Access.superRole = "writer"
+    assert(Access.canAll(ada, "anything", "at.all"))
+    Access.superRole = ""
+    Access.role("editor").revoke("posts.edit", "posts.publish")
+    assert(!Access.canAny(ada, "posts.edit", "posts.publish"))
+}
+
 test "the Orbit store (SQLite), and the cache" {
     let file = Dir.temp() + "/permission_test_" + str(Process.pid()) + ".sqlite"
     new File(file).delete()
@@ -68,12 +87,11 @@ test "the Orbit store (SQLite), and the cache" {
     let u = new Member(9)
     Access.role("viewer").grant(["reports.view"])
     Access.assignRole(u, "viewer")
-    Access.can(u, "reports.view")
-    let t0 = Time.monotonicNs()
-    let n = 20000
-    for (i in 0..n) { assert(Access.can(u, "reports.view")) }
-    let ns = (Time.monotonicNs() - t0) / n
-    assert(ns < 5000)                                    // (well under a query's cost)
+    assert(Access.can(u, "reports.view"))
+    Access.store.revoke("viewer", "reports.view")        // (behind Access's back: it does not know)
+    assert(Access.can(u, "reports.view"))
+    Access.changed()
+    assert(!Access.can(u, "reports.view"))
     new File(file).delete()
 }
 

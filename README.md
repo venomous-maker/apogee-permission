@@ -13,13 +13,14 @@ import "std"
 import "apogee-permission"
 use apogee.*
 
-Access.role("editor").grant(["posts.edit", "posts.publish"])
-Access.role("moderator").grant(["comments.*"])       // everything under comments.
+Access.role("editor").grant("posts.edit", "posts.publish")          // or a list
+Access.role("moderator").grant("comments.*")       // everything under comments.
 Access.assignRole(user, "editor")
 Access.givePermission(user, "reports.view")          // directly, without a role
 
 Access.can(user, "posts.publish")                    // true
 Access.hasRole(user, "editor")                       // true
+Access.canAny(user, "posts.edit", "posts.publish")   // canAll, hasAnyRole, hasAllRoles, syncRoles too
 Access.permissionsOf(user)                           // ["posts.edit", "posts.publish", "reports.view"]
 
 gate.allows(user, "posts.publish")                   // and can: middleware

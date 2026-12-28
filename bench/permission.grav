@@ -1,0 +1,26 @@
+// grav bench bench/permission.grav — checks against a user's kept access.
+import "std"
+import "../src/all.grav"
+import "apogee-auth"
+use apogee.*
+
+class Member implements Authenticatable {
+    public id: long
+    constructor(id: long) { self.id = id }
+    fn authId() -> string { return str(self.id) }
+    fn authPassword() -> string { return "" }
+}
+class B {
+    static user: Member = null
+    static four: Array<string> = ["a.view", "b.view", "c.view", "posts.publish"]
+    static n: long = 0
+    static fn setup() {
+        if (B.user != null) { return }
+        Access.use(new MemoryAccessStore())
+        B.user = new Member(1)
+        Access.role("editor").grant(["posts.edit", "posts.publish", "comments.*"])
+        Access.assignRole(B.user, "editor")
+    }
+}
+bench "can" { B.setup(); if (Access.can(B.user, "posts.publish")) { B.n += 1 } }
+bench "canAny: the fourth of four" { B.setup(); if (Access.canAny(B.user, B.four)) { B.n += 1 } }

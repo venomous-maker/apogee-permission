@@ -6,6 +6,21 @@ compiler versions it builds with.
 
 ## Unreleased
 
+### Requirements
+
+- Needs grav 1.24.0 or later, for variadic methods.
+
+### Added
+
+- `grant`, `revoke`, `syncRoles`, `hasAnyRole`, `hasAllRoles`, `canAny` and `canAll` take names
+  one by one, beside the forms that take a list.
+- `bench/permission.grav`.
+
+### Changed
+
+- `canAny` and `canAll` look the user up once, not once per permission: the fourth of four
+  is found almost 3 times faster.
+
 ## 0.1.4 (2026-12-15)
 
 - Dependencies moved to their new releases: apogee-auth 0.2.5, apogee-package 0.1.4.
